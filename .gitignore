@@ -1,0 +1,6 @@
+# Je persoonlijke gegevens en back-ups blijven buiten git
+data/
+
+node_modules/
+*.tmp
+.DS_Store

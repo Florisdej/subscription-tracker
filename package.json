@@ -1,0 +1,15 @@
+{
+  "name": "subscription-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Persoonlijke app om je lopende abonnementen bij te houden",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js --open",
+    "dev": "node --watch server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

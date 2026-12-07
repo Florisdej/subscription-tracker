@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Abonnementen</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+          <rect width="40" height="40" rx="11"/>
+          <g transform="translate(8 8)">
+            <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/>
+            <path d="M21 3v5h-5"/>
+            <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/>
+            <path d="M8 16H3v5"/>
+          </g>
+        </svg>
+        <div>
+          <h1>Abonnementen</h1>
+          <p class="brand-date" id="today-label"></p>
+        </div>
+      </div>
+      <button class="btn btn-primary" id="add-btn" type="button" title="Nieuw abonnement (sneltoets N)">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+        <span class="label-long">Nieuw abonnement</span><span class="label-short">Nieuw</span>
+      </button>
+    </header>
+
+    <div id="banner" class="banner" aria-live="polite" hidden></div>
+    <div id="alerts" class="alerts"></div>
+
+    <section class="kpis" id="kpis" aria-label="Kerncijfers"></section>
+
+    <div class="layout">
+      <section class="card list-card" aria-labelledby="list-title">
+        <div class="card-head list-head">
+          <h2 id="list-title">Mijn abonnementen</h2>
+          <div class="toolbar">
+            <label class="search">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <span class="visually-hidden">Zoeken</span>
+              <input id="search" type="search" placeholder="Zoeken" autocomplete="off" title="Zoeken (sneltoets /)">
+            </label>
+            <div class="segmented" id="status-filter" role="group" aria-label="Welke abonnementen">
+              <button type="button" data-status="active">Actief <span class="seg-count"></span></button>
+              <button type="button" data-status="stopped">Gestopt <span class="seg-count"></span></button>
+              <button type="button" data-status="all">Alle <span class="seg-count"></span></button>
+            </div>
+            <label class="sort">
+              <span class="visually-hidden">Sorteren op</span>
+              <select id="sort">
+                <option value="next">Volgende betaling</option>
+                <option value="amount">Duurste eerst</option>
+                <option value="name">Naam</option>
+                <option value="category">Categorie</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <div id="category-chip" class="chip-row" hidden></div>
+        <ul id="sub-list" class="sub-list"></ul>
+        <div id="list-empty" class="empty" hidden></div>
+      </section>
+
+      <aside class="side">
+        <section class="card" aria-labelledby="upcoming-title">
+          <div class="card-head">
+            <h2 id="upcoming-title">Binnenkort</h2>
+            <p class="card-sub">Betalingen in de komende 30 dagen</p>
+          </div>
+          <div class="card-body" id="upcoming"></div>
+        </section>
+
+        <section class="card" aria-labelledby="categories-title">
+          <div class="card-head">
+            <h2 id="categories-title">Per categorie</h2>
+            <p class="card-sub">Gemiddeld per maand · klik om te filteren</p>
+          </div>
+          <div class="card-body" id="categories"></div>
+        </section>
+
+        <section class="card" aria-labelledby="forecast-title">
+          <div class="card-head card-head-row">
+            <div>
+              <h2 id="forecast-title">Komende 12 maanden</h2>
+              <p class="card-sub">Wat er per kalendermaand wordt afgeschreven</p>
+            </div>
+            <button type="button" class="btn btn-small" id="forecast-toggle" aria-pressed="false">Tabel</button>
+          </div>
+          <div class="card-body" id="forecast"></div>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="footer">
+      <p>Alles blijft op deze computer, in <code id="data-path">data/subscriptions.json</code></p>
+      <div class="footer-actions">
+        <button type="button" class="btn btn-small" id="export-btn">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+          Exporteren
+        </button>
+        <button type="button" class="btn btn-small" id="import-btn">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
+          Importeren
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <dialog id="sub-dialog" class="dialog" aria-labelledby="dialog-title">
+    <form id="sub-form" novalidate>
+      <header class="dialog-head">
+        <h2 id="dialog-title">Nieuw abonnement</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Sluiten">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </header>
+
+      <div class="dialog-body">
+        <div id="form-errors" class="form-errors span-2" role="alert" hidden></div>
+
+        <div class="field span-2">
+          <label for="f-name">Naam</label>
+          <input id="f-name" type="text" autocomplete="off" placeholder="Bijvoorbeeld Netflix" maxlength="100">
+        </div>
+
+        <div class="field">
+          <label for="f-amount">Bedrag</label>
+          <div class="affix">
+            <span aria-hidden="true">€</span>
+            <input id="f-amount" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="f-cycle">Hoe vaak</label>
+          <select id="f-cycle">
+            <option value="1-week">Elke week</option>
+            <option value="2-week">Elke 2 weken</option>
+            <option value="4-week">Elke 4 weken</option>
+            <option value="1-month">Elke maand</option>
+            <option value="3-month">Elk kwartaal</option>
+            <option value="6-month">Elk half jaar</option>
+            <option value="1-year">Elk jaar</option>
+            <option value="custom">Anders…</option>
+          </select>
+        </div>
+
+        <div class="field span-2 custom-cycle" id="custom-cycle" hidden>
+          <span>Elke</span>
+          <input id="f-every" type="number" min="1" max="365" step="1" value="1" aria-label="Aantal">
+          <select id="f-unit" aria-label="Periode">
+            <option value="day">dagen</option>
+            <option value="week">weken</option>
+            <option value="month">maanden</option>
+            <option value="year">jaar</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="f-start" id="f-start-label">Eerste betaling</label>
+          <input id="f-start" type="date">
+        </div>
+
+        <div class="field field-check">
+          <label class="check"><input id="f-trial" type="checkbox"> <span>Gratis proefperiode tot die datum</span></label>
+        </div>
+
+        <p class="hint span-2" id="f-preview"></p>
+
+        <div class="field">
+          <label for="f-category">Categorie</label>
+          <input id="f-category" type="text" list="category-options" autocomplete="off" maxlength="60">
+        </div>
+
+        <div class="field">
+          <label for="f-payment">Betaalmethode</label>
+          <input id="f-payment" type="text" list="payment-options" autocomplete="off" maxlength="60">
+        </div>
+
+        <div class="field span-2">
+          <div class="label-row">
+            <label for="f-url">Website</label>
+            <a id="f-url-open" target="_blank" rel="noopener noreferrer" hidden>Openen ↗</a>
+          </div>
+          <input id="f-url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Bijvoorbeeld netflix.com/account (handig om op te zeggen)">
+        </div>
+
+        <div class="field span-2">
+          <label for="f-notes">Notities</label>
+          <textarea id="f-notes" rows="2" maxlength="2000"></textarea>
+        </div>
+
+        <div class="field" id="status-field">
+          <label for="f-status">Status</label>
+          <select id="f-status">
+            <option value="active">Actief</option>
+            <option value="paused">Gepauzeerd</option>
+            <option value="cancelled">Opgezegd</option>
+          </select>
+        </div>
+
+        <div class="field" id="status-date-field" hidden>
+          <label for="f-status-date" id="f-status-date-label">Opgezegd op</label>
+          <input id="f-status-date" type="date">
+        </div>
+
+        <p class="hint span-2" id="f-history" hidden></p>
+      </div>
+
+      <footer class="dialog-foot">
+        <button type="button" class="btn btn-danger" id="delete-btn">Verwijderen</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn" data-close>Annuleren</button>
+        <button type="submit" class="btn btn-primary" id="save-btn">Opslaan</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="confirm-dialog" class="dialog dialog-small" aria-labelledby="confirm-title">
+    <form method="dialog">
+      <div class="dialog-body-plain">
+        <h2 id="confirm-title"></h2>
+        <p id="confirm-message"></p>
+      </div>
+      <footer class="dialog-foot">
+        <span class="spacer"></span>
+        <button value="cancel" class="btn">Annuleren</button>
+        <button value="confirm" class="btn btn-primary" id="confirm-ok">OK</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <datalist id="category-options"></datalist>
+  <datalist id="payment-options"></datalist>
+  <input id="import-file" type="file" accept=".json,application/json" hidden>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="tooltip" class="tooltip" hidden></div>
+</body>
+</html>
